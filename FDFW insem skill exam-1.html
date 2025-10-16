@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>KL University — Product Pop-up (HTML)</title>
+
+  <style>
+    :root {
+      --accent: #007bff;
+      --overlay: rgba(0,0,0,0.6);
+      --card-bg: #fbfbff;
+      --card-border: #e6e6ef;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      margin: 0;
+      padding: 28px;
+      background: #f5f7fb;
+      color: #111;
+      -webkit-font-smoothing:antialiased;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    header h1 {
+      margin: 0 0 6px 0;
+      font-size: 1.6rem;
+    }
+    header p {
+      margin: 0;
+      color: #555;
+      font-size: 0.95rem;
+    }
+
+    /* Product list */
+    .product-list {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 20px;
+    }
+
+    .product-card {
+      width: 220px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 6px 18px rgba(15,20,30,0.04);
+      cursor: pointer;
+      transition: transform .16s ease, box-shadow .16s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .product-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 12px 26px rgba(15,20,30,0.08);
+    }
+
+    .product-card h3 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .product-card .short {
+      margin: 0;
+      color: #444;
+      font-size: .92rem;
+      flex: 1;
+    }
+
+    .price {
+      font-weight: 700;
+      color: var(--accent);
+      margin-top: 6px;
+    }
+
+    /* Overlay / popup */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--overlay);
+      display: none; /* toggled via JS */
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 24px;
+    }
+
+    .overlay.show {
+      display: flex;
+      animation: overlayFade .18s ease;
+    }
+
+    @keyframes overlayFade {
+      from { opacity: 0; } to { opacity: 1; }
+    }
+
+    .popup {
+      width: min(720px, 96%);
+      max-height: 92vh;
+      overflow: auto;
+      background: #fff;
+      border-radius: 12px;
+      padding: 18px;
+      position: relative;
+      box-shadow: 0 20px 40px rgba(10,20,40,0.2);
+      animation: popupIn .18s ease;
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 18px;
+    }
+
+    @keyframes popupIn {
+      from { transform: translateY(8px) scale(.995); opacity: 0; } 
+      to   { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    .popup .left {
+      padding-right: 6px;
+    }
+
+    .popup h2 {
+      margin-top: 0;
+      margin-bottom: 6px;
+    }
+
+    .popup img {
+      width: 100%;
+      border-radius: 8px;
+      object-fit: cover;
+      display: block;
+      margin-top: 8px;
+    }
+
+    .popup .long-desc {
+      color: #333;
+      line-height: 1.45;
+      margin-top: 12px;
+    }
+
+    .popup .meta {
+      margin-top: 12px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .popup .right {
+      min-width: 250px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .close-btn {
+      position: absolute;
+      right: 12px;
+      top: 12px;
+      border: none;
+      background: #ef4444;
+      color: white;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.12);
+    }
+
+    .close-btn:hover { filter: brightness(.95); }
+
+    /* Small / responsive */
+    @media (max-width: 880px) {
+      .popup { grid-template-columns: 1fr; }
+      .popup .right { order: 2; }
+      .popup .left  { order: 1; }
+    }
+
+    /* subtle helper */
+    .hint {
+      text-align: center;
+      color: #666;
+      font-size: 0.9rem;
+      margin-top: 12px;
+    }
+
+    /* Visually hidden */
+    .sr-only { 
+      position: absolute; 
+      width: 1px; height: 1px; 
+      padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>KL University Online Store</h1>
+    <p>Click any product to view details in a pop-up (no page reload).</p>
+  </header>
+
+  <main>
+    <section class="product-list" id="productList" aria-live="polite">
+      <!-- JS will populate cards here -->
+    </section>
+
+    <p class="hint">Tip: Press Esc to close the pop-up, or click outside the content.</p>
+  </main>
+
+  <!-- Overlay / Popup -->
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="popup" role="document" id="popupContent">
+      <button class="close-btn" id="closeBtn" aria-label="Close details">&times;</button>
+
+      <div class="left" id="popupLeft">
+        <h2 id="pName">Product name</h2>
+        <p id="pShort" style="margin:0;color:#555;"></p>
+        <img id="pImage" src="" alt="" />
+        <p class="long-desc" id="pLong"></p>
+      </div>
+
+      <aside class="right" id="popupRight">
+        <div>
+          <div style="font-size:.95rem;color:#666">Price</div>
+          <div class="meta" id="pPrice">₹0</div>
+        </div>
+
+        <div>
+          <div style="font-size:.95rem;color:#666">Product ID</div>
+          <div style="font-weight:600;color:#333" id="pId">—</div>
+        </div>
+
+        <div>
+          <button id="addToCart" style="padding:10px 12px;border-radius:8px;border:0;cursor:pointer;background:var(--accent);color:white;font-weight:600">
+            Add to cart
+          </button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // Simulated product data
+    const products = [
+      {
+        id: 1,
+        name: "Laptop",
+        price: "₹75,000",
+        shortDesc: "High-performance laptop for students.",
+        image: "https://via.placeholder.com/640x360?text=Laptop",
+        longDesc:
+          "This laptop features an Intel i7 processor, 16GB RAM, and 512GB SSD — perfect for coding, gaming, and multitasking. Includes 14\" IPS display, backlit keyboard, and 2-year warranty.",
+      },
+      {
+        id: 2,
+        name: "Headphones",
+        price: "₹3,500",
+        shortDesc: "Noise-cancelling wireless headphones.",
+        image: "https://via.placeholder.com/640x360?text=Headphones",
+        longDesc:
+          "Experience immersive sound with active noise cancellation and 20-hour battery life. Comfortable over-ear design with built-in mic — ideal for online classes and music.",
+      },
+      {
+        id: 3,
+        name: "Smartwatch",
+        price: "₹6,000",
+        shortDesc: "Track fitness and notifications easily.",
+        image: "https://via.placeholder.com/640x360?text=Smartwatch",
+        longDesc:
+          "This smartwatch tracks your heart rate, sleep, steps, and notifies you of calls and messages. Water-resistant up to 50m and supports multi-sport tracking.",
+      }
+    ];
+
+    // "State" variable (analogue to React useState)
+    let selectedProduct = null;
+
+    // DOM refs
+    const productListEl = document.getElementById('productList');
+    const overlayEl = document.getElementById('overlay');
+    const popupContentEl = document.getElementById('popupContent');
+    const closeBtn = document.getElementById('closeBtn');
+
+    const pName = document.getElementById('pName');
+    const pShort = document.getElementById('pShort');
+    const pImage = document.getElementById('pImage');
+    const pLong = document.getElementById('pLong');
+    const pPrice = document.getElementById('pPrice');
+    const pId = document.getElementById('pId');
+
+    // Render product cards
+    function renderProductCards() {
+      productListEl.innerHTML = '';
+      products.forEach(prod => {
+        const card = document.createElement('article');
+        card.className = 'product-card';
+        card.tabIndex = 0;
+        card.setAttribute('role', 'button');
+        card.setAttribute('aria-pressed', 'false');
+        card.innerHTML = `
+          <h3>${escapeHtml(prod.name)}</h3>
+          <p class="short">${escapeHtml(prod.shortDesc)}</p>
+          <div class="price">${escapeHtml(prod.price)}</div>
+        `;
+        // Click and keyboard activation
+        card.addEventListener('click', () => openPopup(prod));
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPopup(prod); }
+        });
+        productListEl.appendChild(card);
+      });
+    }
+
+    // Open popup: sets selectedProduct and shows overlay
+    function openPopup(prod) {
+      selectedProduct = prod;
+      populatePopup(prod);
+      overlayEl.classList.add('show');
+      overlayEl.setAttribute('aria-hidden', 'false');
+      // trap focus on close button
+      closeBtn.focus();
+      // optional: prevent body scroll
+      document.body.style.overflow = 'hidden';
+    }
+
+    // Close popup
+    function closePopup() {
+      selectedProduct = null;
+      overlayEl.classList.remove('show');
+      overlayEl.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      // return focus to product list
+      const firstCard = productListEl.querySelector('.product-card');
+      if (firstCard) firstCard.focus();
+    }
+
+    // Fill popup fields
+    function populatePopup(prod) {
+      pName.textContent = prod.name;
+      pShort.textContent = prod.shortDesc;
+      pImage.src = prod.image;
+      pImage.alt = prod.name;
+      pLong.textContent = prod.longDesc;
+      pPrice.textContent = prod.price;
+      pId.textContent = prod.id;
+    }
+
+    // Close when clicking overlay outside content
+    overlayEl.addEventListener('click', (e) => {
+      if (e.target === overlayEl) closePopup();
+    });
+
+    // Close button
+    closeBtn.addEventListener('click', closePopup);
+
+    // ESC key closes popup
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && overlayEl.classList.contains('show')) {
+        closePopup();
+      }
+    });
+
+    // Prevent clicks inside popup from closing (already handled by comparing target)
+    popupContentEl.addEventListener('click', (e) => e.stopPropagation());
+
+    // Small utility to sanitize text inserted into HTML
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // init
+    renderProductCards();
+
+    // Example: expose openPopup to console for quick testing (optional)
+    window._openPopup = openPopup;
+  </script>
+</body>
+</html>
